@@ -1,0 +1,16 @@
+# Secrets
+api_key.txt
+
+# Runtime artifacts
+memory/
+notes/
+__pycache__/
+*.pyc
+.qdrant/
+
+# Learning notes kept locally (not part of the deliverable)
+今天继续操作手册.md
+从零实现搜索计算智能体.md
+动手改代码保姆级教程.md
+阶段3产出解读：RAG+Memory+多工具编排.md
+阶段4产出解读：MCP+Skill+BrowserAgent.md
