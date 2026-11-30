@@ -2,11 +2,14 @@
 r"""评测跑批脚本：把 eval/questions.json 里的题依次喂给 stage4_agent。
 
 每题启动一个独立的 stage4_agent 进程（干净状态，互不污染），
-从 stdout 解析工具调用行和最终回答，追加写入 eval/results.jsonl。
+从 stdout 解析工具调用行和最终回答，追加写入 eval/results_<variant>.jsonl。
 
 用法（PowerShell，在项目根目录）：
-    & "..\.venv\Scripts\python.exe" eval\eval_runner.py           # 全部 10 题
+    & "..\.venv\Scripts\python.exe" eval\eval_runner.py           # 全部 10 题，hardened 版，1 次
     & "..\.venv\Scripts\python.exe" eval\eval_runner.py A1 B4     # 只跑指定题
+    # v0.3 对比实验（每个版本每题采样 3 次）：
+    $env:EVAL_VARIANT='baseline';  & "..\.venv\Scripts\python.exe" eval\eval_runner.py
+    $env:EVAL_VARIANT='hardened'; $env:EVAL_RUNS='3'; & "..\.venv\Scripts\python.exe" eval\eval_runner.py
 """
 import json
 import os
@@ -21,7 +24,9 @@ ROOT = os.path.dirname(HERE)
 PY_EXE = os.path.join(os.path.dirname(ROOT), ".venv", "Scripts", "python.exe")
 AGENT = os.path.join(ROOT, "stage4_agent.py")
 KEY_FILE = os.path.join(ROOT, "api_key.txt")
-RESULTS = os.path.join(HERE, "results.jsonl")
+VARIANT = os.environ.get("EVAL_VARIANT", "hardened")   # hardened | baseline
+RUNS = int(os.environ.get("EVAL_RUNS", "1"))           # 每题采样次数
+RESULTS = os.path.join(HERE, f"results_{VARIANT}.jsonl")
 TIMEOUT = 300  # 每题超时（秒）
 
 TOOL_RE = re.compile(r"->\s*调用工具：(\S+)")
@@ -45,6 +50,7 @@ def run_one(q: dict) -> dict:
     env.pop("HTTPS_PROXY", None)
     env["HTTP_PROXY"] = ""
     env["HTTPS_PROXY"] = ""
+    env["EVAL_VARIANT"] = VARIANT  # 传给 stage4_agent 选择提示词版本
 
     t0 = time.time()
     try:
@@ -66,6 +72,7 @@ def run_one(q: dict) -> dict:
     return {
         "id": q["id"],
         "answerable": q["answerable"],
+        "variant": VARIANT,
         "question": q["question"],
         "n_tool_calls": len(tools),
         "tools": tools,
@@ -106,15 +113,20 @@ def main() -> None:
     only = set(sys.argv[1:])  # 支持只跑指定题：eval_runner.py A1 B4
     todo = [q for q in all_q if not only or q["id"] in only]
 
-    print(f"共 {len(todo)} 题待跑：{[q['id'] for q in todo]}\n")
-    for i, q in enumerate(todo, 1):
-        print(f"===== [{i}/{len(todo)}] {q['id']} {q['question'][:30]}... =====")
-        rec = run_one(q)
-        with open(RESULTS, "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        print(f"  工具调用 {rec['n_tool_calls']} 次 {rec['tools']}")
-        print(f"  耗时 {rec['elapsed_s']}s  rc={rec['returncode']}")
-        print(f"  回答前 120 字: {rec['answer'][:120]!r}\n")
+    print(f"variant={VARIANT}  runs/题={RUNS}  共 {len(todo)} 题 × {RUNS} 次\n")
+    total = len(todo) * RUNS
+    done = 0
+    for q in todo:
+        for s in range(1, RUNS + 1):
+            done += 1
+            print(f"===== [{done}/{total}] {q['id']}#{s} {q['question'][:30]}... =====")
+            rec = run_one(q)
+            rec["sample"] = s
+            with open(RESULTS, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            print(f"  工具调用 {rec['n_tool_calls']} 次 {rec['tools']}")
+            print(f"  耗时 {rec['elapsed_s']}s  rc={rec['returncode']}")
+            print(f"  回答前 100 字: {rec['answer'][:100]!r}\n")
 
     print(f"完成。结果已追加到 {RESULTS}")
 

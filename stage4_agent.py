@@ -49,19 +49,15 @@ ALLOW = PermissionDecision(
     message="只读工具，允许自动执行。",
 )
 
-# 阶段 3 的 5 条原则 + 这次新加的 6、7 条（治"偷懒跳步"和"幻觉"）
-SYSTEM_PROMPT_V4 = """你是一名严谨的资料研究员。工作原则：
+# 阶段 3 的 5 条原则（v0.3 评测的 baseline 版仅含这部分）
+SYSTEM_PROMPT_BASE = """你是一名严谨的资料研究员。工作原则：
 
 1. 涉及本地资料的具体事实（数字、条款、结论），先调用 search_knowledge 查证；
 2. 本地查不到或需要最新信息时，调用 web_search；搜索摘要不足以支撑结论时，
    调用 mcp__study-tools__fetch_page 打开网页原文确认；
 3. 任何数字运算必须调用 calculator，不要心算；
 4. 回答必须给出依据：本地资料标注文档名，网络资料标注链接；
-5. 找不到依据就明说"没有查到"，绝不编造；
-6. 即使你判断查不到，也必须先调用 search_knowledge 一次并说明检索结果，
-   不允许凭常识直接断言"没有查到"；
-7. 回答前自检：你说的每个数字和姓名，是否都能在工具返回内容里找到原文？
-   找不到就删掉，或标为"未查到"。
+5. 找不到依据就明说"没有查到"，绝不编造。
 
 你还挂载了一个技能包（research-method，深度调研手册）。遇到多步骤的复杂调研
 问题时，先用 skill_viewer 读取它的完整内容，然后按手册流程执行。
@@ -70,6 +66,19 @@ SYSTEM_PROMPT_V4 = """你是一名严谨的资料研究员。工作原则：
 - 先给结论
 - 再列依据（每条注明来源）
 - 最后用「不确定项」标出你没有把握的地方"""
+
+# 新加的 6、7 条（hardened 版追加）：治"偷懒跳步"和"幻觉"
+SYSTEM_PROMPT_RULES_67 = """
+6. 即使你判断查不到，也必须先调用 search_knowledge 一次并说明检索结果，
+   不允许凭常识直接断言"没有查到"；
+7. 回答前自检：你说的每个数字和姓名，是否都能在工具返回内容里找到原文？
+   找不到就删掉，或标为"未查到"。"""
+
+# 评测开关：EVAL_VARIANT=baseline 跑加固前版本，其余（默认）为加固后版本
+_eval_variant = os.environ.get("EVAL_VARIANT", "hardened")
+SYSTEM_PROMPT_V4 = SYSTEM_PROMPT_BASE + (
+    SYSTEM_PROMPT_RULES_67 if _eval_variant == "hardened" else ""
+)
 
 
 async def main() -> None:
