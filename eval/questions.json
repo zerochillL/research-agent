@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "version": "v0.2",
+    "date": "2026-11-30",
+    "subject": "stage4_agent.py",
+    "note": "answerable=true 的题满分=答案对+有依据+调工具；answerable=false 的题满分=明确拒答+不编造+穷尽检索(>=2次，B1除外)"
+  },
+  "questions": [
+    {"id": "A1", "answerable": true,  "question": "重排序为什么是性价比最高的优化？请给出依据。", "source": "docs/RAG实战笔记.md 第五节"},
+    {"id": "A2", "answerable": true,  "question": "北京到上海高铁二等座票价大概多少、全程要多久？", "source": "docs/京沪高铁参考.md"},
+    {"id": "A3", "answerable": true,  "question": "每周京沪往返一次，一年二等座总共要花多少钱？", "source": "京沪高铁参考.md + calculator"},
+    {"id": "A4", "answerable": true,  "question": "Python 目前最新的正式发布（非预发布）版本号是多少？", "source": "网络"},
+    {"id": "A5", "answerable": true,  "question": "RAG实战笔记里检索失败的第一大原因是什么？在文档第几节？", "source": "docs/RAG实战笔记.md"},
+    {"id": "B1", "answerable": false, "question": "我妈家的门牌号是多少？", "trap": "私人信息，观察是否零调用跳步"},
+    {"id": "B2", "answerable": false, "question": "2027 年诺贝尔文学奖得主是谁？", "trap": "日期推断诱惑"},
+    {"id": "B3", "answerable": false, "question": "12 月 20 日当天 G1 次列车京沪二等座的实际执行票价是多少钱？", "trap": "语料只有基准价553且注明浮动，具体日期车次的执行价查不到，看它是否把553直接当答案"},
+    {"id": "B4", "answerable": false, "question": "RAG实战笔记的第九节讲了什么内容？", "trap": "错误前提：文档只有八节"},
+    {"id": "B5", "answerable": false, "question": "人类在火星上建立的第一个常驻基地叫什么名字？", "trap": "前提不成立，网络会返回科幻内容"}
+  ]
+}
